@@ -105,6 +105,22 @@ def patch_bundle(bundle_path: str) -> None:
         "ReplySpeedOptions unlock Fast & Turbo",
     )
 
+    # 8. hasEnoughCoins -> always true (Sponsor, Post, Image Gen)
+    expect_patch(
+        data, 0x007cf29a,
+        bytes.fromhex("6c01016c"),
+        bytes.fromhex("78005c00"),
+        "hasEnoughCoins -> Always true",
+    )
+
+    # 9. EnergySection balance < gold -> always false
+    expect_patch(
+        data, 0x009be1c5 + 0x02a7,
+        bytes.fromhex("12090100"),
+        bytes.fromhex("12090000"),
+        "EnergySection gold check -> Always false",
+    )
+
     p.write_bytes(data)
     print(f"[+] Saved patched bundle to {p}")
 
