@@ -7,21 +7,30 @@ on:
 
 jobs:
   build-ipa:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang lld llvm unzip zip git curl
 
       - name: Build insert_dylib
         run: |
           git clone --depth 1 https://github.com/tyilo/insert_dylib.git /tmp/insert_dylib
           clang -O2 /tmp/insert_dylib/insert_dylib/main.c -o /tmp/insert_dylib_bin
 
-      - name: Compile AspectModMenu.dylib (arm64 iOS)
+      - name: Download iOS SDK & compile AspectModMenu.dylib
         run: |
-          xcrun --sdk iphoneos clang -arch arm64 -shared -fobjc-arc \
-            -miphoneos-version-min=14.0 \
+          curl -sL https://github.com/theos/sdks/archive/refs/heads/master.tar.gz | tar -xz -C /tmp
+          SDK_DIR=$(find /tmp/sdks-master -maxdepth 1 -name "iPhoneOS*.sdk" | sort -V | tail -n 1)
+          echo "Using SDK: $SDK_DIR"
+          clang --target=arm64-apple-ios14.0 -isysroot "$SDK_DIR" \
+            -shared -fobjc-arc -fuse-ld=lld \
             -framework UIKit -framework Foundation \
+            -Wl,-install_name,@executable_path/Frameworks/AspectModMenu.dylib \
             AspectModMenu.m -o AspectModMenu.dylib
 
       - name: Extract aspect.ipa
