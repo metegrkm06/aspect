@@ -3,12 +3,9 @@
 #import <objc/runtime.h>
 
 static NSString *const kModProKey = @"AspectMod_ProEnabled";
-static NSString *const kModGoldKey = @"AspectMod_CustomGold";
-static NSString *const kModAdminKey = @"AspectMod_AdminEnabled";
 
 static UIButton *gFloatBtn = nil;
 static UIView *gMenuView = nil;
-static UITextField *gGoldField = nil;
 static UILabel *gProStatusLabel = nil;
 
 static BOOL isProEnabled(void) {
@@ -18,18 +15,10 @@ static BOOL isProEnabled(void) {
     return [[NSUserDefaults standardUserDefaults] boolForKey:kModProKey];
 }
 
-static NSInteger customGoldAmount(void) {
-    if ([[NSUserDefaults standardUserDefaults] objectForKey:kModGoldKey] == nil) {
-        return 999999; // default
-    }
-    return [[NSUserDefaults standardUserDefaults] integerForKey:kModGoldKey];
-}
-
-// Recursively rewrite JSON dictionary/array responses for gold & pro fields
+// Recursively rewrite JSON dictionary/array responses for Pro & Admin fields
 static id rewriteJSONObject(id obj) {
     if ([obj isKindOfClass:[NSDictionary class]]) {
         NSMutableDictionary *dict = [obj mutableCopy];
-        NSInteger gold = customGoldAmount();
         BOOL pro = isProEnabled();
 
         for (NSString *key in [dict allKeys]) {
@@ -41,16 +30,9 @@ static id rewriteJSONObject(id obj) {
                 dict[key] = @"pro";
             } else if (pro && ([key isEqualToString:@"isPro"] ||
                                [key isEqualToString:@"hasPro"] ||
-                               [key isEqualToString:@"isSubscribed"])) {
+                               [key isEqualToString:@"isSubscribed"] ||
+                               [key isEqualToString:@"subscribed"])) {
                 dict[key] = @YES;
-            } else if ([key isEqualToString:@"gold"] ||
-                       [key isEqualToString:@"goldBalance"] ||
-                       [key isEqualToString:@"balance"]) {
-                if ([val isKindOfClass:[NSNumber class]]) {
-                    dict[key] = @(gold);
-                } else {
-                    dict[key] = rewriteJSONObject(val);
-                }
             } else if ([key isEqualToString:@"adminPrivileges"] ||
                        [key isEqualToString:@"isAdmin"] ||
                        [key isEqualToString:@"adminAccess"]) {
@@ -84,7 +66,6 @@ static id hooked_JSONObjectWithData(id self, SEL _cmd, NSData *data, NSJSONReadi
 + (instancetype)shared;
 - (void)toggleMenu;
 - (void)handlePan:(UIPanGestureRecognizer *)pan;
-- (void)applyGold;
 - (void)givePro;
 @end
 
@@ -129,54 +110,34 @@ static id hooked_JSONObjectWithData(id self, SEL _cmd, NSData *data, NSJSONReadi
     [gFloatBtn addGestureRecognizer:pan];
     [win addSubview:gFloatBtn];
 
-    gMenuView = [[UIView alloc] initWithFrame:CGRectMake(30, 170, 270, 230)];
+    gMenuView = [[UIView alloc] initWithFrame:CGRectMake(30, 170, 240, 145)];
     gMenuView.backgroundColor = [UIColor colorWithWhite:0.08 alpha:0.95];
     gMenuView.layer.cornerRadius = 16;
     gMenuView.layer.borderWidth = 1.5;
     gMenuView.layer.borderColor = [UIColor colorWithRed:0.45 green:0.25 blue:0.95 alpha:1.0].CGColor;
     gMenuView.hidden = YES;
 
-    UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(16, 12, 238, 24)];
+    UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(16, 12, 208, 24)];
     title.text = @"Aspect Mod Menu";
     title.textColor = [UIColor whiteColor];
     title.font = [UIFont boldSystemFontOfSize:16];
     [gMenuView addSubview:title];
 
-    gGoldField = [[UITextField alloc] initWithFrame:CGRectMake(16, 48, 150, 36)];
-    gGoldField.backgroundColor = [UIColor colorWithWhite:0.18 alpha:1.0];
-    gGoldField.textColor = [UIColor whiteColor];
-    gGoldField.layer.cornerRadius = 8;
-    gGoldField.keyboardType = UIKeyboardTypeNumberPad;
-    gGoldField.text = [NSString stringWithFormat:@"%ld", (long)customGoldAmount()];
-    gGoldField.leftView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 8, 36)];
-    gGoldField.leftViewMode = UITextFieldViewModeAlways;
-    [gMenuView addSubview:gGoldField];
-
-    UIButton *goldBtn = [UIButton buttonWithType:UIButtonTypeSystem];
-    goldBtn.frame = CGRectMake(174, 48, 80, 36);
-    goldBtn.backgroundColor = [UIColor colorWithRed:0.95 green:0.72 blue:0.15 alpha:1.0];
-    goldBtn.layer.cornerRadius = 8;
-    [goldBtn setTitle:@"Set Gold" forState:UIControlStateNormal];
-    [goldBtn setTitleColor:[UIColor blackColor] forState:UIControlStateNormal];
-    goldBtn.titleLabel.font = [UIFont boldSystemFontOfSize:13];
-    [goldBtn addTarget:self action:@selector(applyGold) forControlEvents:UIControlEventTouchUpInside];
-    [gMenuView addSubview:goldBtn];
-
     UIButton *proBtn = [UIButton buttonWithType:UIButtonTypeSystem];
-    proBtn.frame = CGRectMake(16, 100, 238, 40);
+    proBtn.frame = CGRectMake(16, 48, 208, 40);
     proBtn.backgroundColor = [UIColor colorWithRed:0.45 green:0.25 blue:0.95 alpha:1.0];
     proBtn.layer.cornerRadius = 10;
-    [proBtn setTitle:@"Give Pro (Active)" forState:UIControlStateNormal];
+    [proBtn setTitle:@"Toggle Aspect Pro" forState:UIControlStateNormal];
     [proBtn setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
     proBtn.titleLabel.font = [UIFont boldSystemFontOfSize:14];
     [proBtn addTarget:self action:@selector(givePro) forControlEvents:UIControlEventTouchUpInside];
     [gMenuView addSubview:proBtn];
 
-    gProStatusLabel = [[UILabel alloc] initWithFrame:CGRectMake(16, 150, 238, 60)];
-    gProStatusLabel.numberOfLines = 3;
+    gProStatusLabel = [[UILabel alloc] initWithFrame:CGRectMake(16, 98, 208, 34)];
+    gProStatusLabel.numberOfLines = 2;
     gProStatusLabel.textColor = [UIColor lightGrayColor];
     gProStatusLabel.font = [UIFont systemFontOfSize:12];
-    gProStatusLabel.text = [NSString stringWithFormat:@"Pro: %@ | Gold: %ld\nAdmin: ON", isProEnabled() ? @"ON" : @"OFF", (long)customGoldAmount()];
+    gProStatusLabel.text = [NSString stringWithFormat:@"Pro: %@ | Reply Speed: UNLOCKED\nAdmin Panel: ON", isProEnabled() ? @"ON" : @"OFF"];
     [gMenuView addSubview:gProStatusLabel];
 
     [win addSubview:gMenuView];
@@ -184,7 +145,6 @@ static id hooked_JSONObjectWithData(id self, SEL _cmd, NSData *data, NSJSONReadi
 
 - (void)toggleMenu {
     gMenuView.hidden = !gMenuView.hidden;
-    [gGoldField resignFirstResponder];
 }
 
 - (void)handlePan:(UIPanGestureRecognizer *)pan {
@@ -194,19 +154,11 @@ static id hooked_JSONObjectWithData(id self, SEL _cmd, NSData *data, NSJSONReadi
     [pan setTranslation:CGPointZero inView:superview];
 }
 
-- (void)applyGold {
-    NSInteger val = [gGoldField.text integerValue];
-    [[NSUserDefaults standardUserDefaults] setInteger:val forKey:kModGoldKey];
-    [[NSUserDefaults standardUserDefaults] synchronize];
-    [gGoldField resignFirstResponder];
-    gProStatusLabel.text = [NSString stringWithFormat:@"Pro: %@ | Gold: %ld\nAdmin: ON (Reload screen)", isProEnabled() ? @"ON" : @"OFF", (long)val];
-}
-
 - (void)givePro {
     BOOL next = !isProEnabled();
     [[NSUserDefaults standardUserDefaults] setBool:next forKey:kModProKey];
     [[NSUserDefaults standardUserDefaults] synchronize];
-    gProStatusLabel.text = [NSString stringWithFormat:@"Pro: %@ | Gold: %ld\nAdmin: ON (Reload screen)", next ? @"ON" : @"OFF", (long)customGoldAmount()];
+    gProStatusLabel.text = [NSString stringWithFormat:@"Pro: %@ | Reply Speed: UNLOCKED\nAdmin Panel: ON", next ? @"ON" : @"OFF"];
 }
 
 @end

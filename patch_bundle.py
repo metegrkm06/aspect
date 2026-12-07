@@ -97,6 +97,14 @@ def patch_bundle(bundle_path: str) -> None:
         "sponsorGold -> return 0",
     )
 
+    # 7. Reply Speed: unlock Fast & Turbo in ReplySpeedOptions (#41650)
+    expect_patch(
+        data, 0x009514e4 + 0x000d,
+        bytes.fromhex("11060400"),
+        bytes.fromhex("11060404"),
+        "ReplySpeedOptions unlock Fast & Turbo",
+    )
+
     p.write_bytes(data)
     print(f"[+] Saved patched bundle to {p}")
 
