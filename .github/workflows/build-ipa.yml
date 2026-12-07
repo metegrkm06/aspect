@@ -16,11 +16,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq clang lld llvm unzip zip git curl
-
-      - name: Build insert_dylib
-        run: |
-          git clone --depth 1 https://github.com/tyilo/insert_dylib.git /tmp/insert_dylib
-          clang -O2 /tmp/insert_dylib/insert_dylib/main.c -o /tmp/insert_dylib_bin
+          pip install --quiet lief
 
       - name: Download iOS SDK & compile AspectModMenu.dylib
         run: |
@@ -43,9 +39,7 @@ jobs:
           mkdir -p extracted/Payload/aspect.app/Frameworks
           cp AspectModMenu.dylib extracted/Payload/aspect.app/Frameworks/AspectModMenu.dylib
           chmod +x extracted/Payload/aspect.app/Frameworks/AspectModMenu.dylib
-          /tmp/insert_dylib_bin --strip-codesig --inplace \
-            @executable_path/Frameworks/AspectModMenu.dylib \
-            extracted/Payload/aspect.app/aspect
+          python3 -c "import lief; b=lief.parse('extracted/Payload/aspect.app/aspect'); b.remove_signature(); b.add_library('@executable_path/Frameworks/AspectModMenu.dylib'); b.write('extracted/Payload/aspect.app/aspect')"
           python3 patch_bundle.py extracted/Payload/aspect.app/main.jsbundle
 
       - name: Repackage aspect-modded.ipa
