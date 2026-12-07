@@ -129,6 +129,26 @@ def patch_bundle(bundle_path: str) -> None:
         "Sponsor skip CoinScreen redirect",
     )
 
+    # 11. Set PHOTO_UNLOCK_GOLD, PHOTO_AUTO_UNLOCK_GOLD, CHARACTER_POST_GOLD, CHARACTER_STORY_GOLD -> 0
+    expect_patch(
+        data, 0x007ce017 + 0x01bc,
+        bytes.fromhex("6e0464"),
+        bytes.fromhex("6e0400"),
+        "PHOTO_UNLOCK_GOLD & CHARACTER_POST_GOLD -> 0",
+    )
+    expect_patch(
+        data, 0x007ce017 + 0x01c5,
+        bytes.fromhex("6e055a"),
+        bytes.fromhex("6e0500"),
+        "PHOTO_AUTO_UNLOCK_GOLD -> 0",
+    )
+    expect_patch(
+        data, 0x007ce017 + 0x01d4,
+        bytes.fromhex("6e0450"),
+        bytes.fromhex("6e0400"),
+        "CHARACTER_STORY_GOLD -> 0",
+    )
+
     p.write_bytes(data)
     print(f"[+] Saved patched bundle to {p}")
 
