@@ -7,23 +7,36 @@ on:
 
 jobs:
   build-ipa:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
+      - name: Build insert_dylib
+        run: |
+          git clone --depth 1 https://github.com/tyilo/insert_dylib.git /tmp/insert_dylib
+          clang -O2 /tmp/insert_dylib/insert_dylib/main.c -o /tmp/insert_dylib_bin
+
+      - name: Compile AspectModMenu.dylib (arm64 iOS)
+        run: |
+          xcrun --sdk iphoneos clang -arch arm64 -shared -fobjc-arc \
+            -miphoneos-version-min=14.0 \
+            -framework UIKit -framework Foundation \
+            AspectModMenu.m -o AspectModMenu.dylib
 
       - name: Extract aspect.ipa
         run: |
           mkdir -p extracted
           unzip -q aspect.ipa -d extracted
 
-      - name: Patch Hermes bundle
+      - name: Inject AspectModMenu.dylib & patch Hermes bundle
         run: |
+          mkdir -p extracted/Payload/aspect.app/Frameworks
+          cp AspectModMenu.dylib extracted/Payload/aspect.app/Frameworks/AspectModMenu.dylib
+          chmod +x extracted/Payload/aspect.app/Frameworks/AspectModMenu.dylib
+          /tmp/insert_dylib_bin --strip-codesig --inplace \
+            @executable_path/Frameworks/AspectModMenu.dylib \
+            extracted/Payload/aspect.app/aspect
           python3 patch_bundle.py extracted/Payload/aspect.app/main.jsbundle
 
       - name: Repackage aspect-modded.ipa
