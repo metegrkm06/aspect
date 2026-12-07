@@ -23,9 +23,10 @@ jobs:
           curl -sL https://github.com/theos/sdks/archive/refs/heads/master.tar.gz | tar -xz -C /tmp
           SDK_DIR=$(find /tmp/sdks-master -maxdepth 1 -name "iPhoneOS*.sdk" | sort -V | tail -n 1)
           echo "Using SDK: $SDK_DIR"
-          clang --target=arm64-apple-ios14.0 -isysroot "$SDK_DIR" \
+          clang --target=arm64-apple-ios14.0 -miphoneos-version-min=14.0 -isysroot "$SDK_DIR" \
             -shared -fobjc-arc -fuse-ld=lld \
             -framework UIKit -framework Foundation \
+            -Wl,-undefined,dynamic_lookup \
             -Wl,-install_name,@executable_path/Frameworks/AspectModMenu.dylib \
             AspectModMenu.m -o AspectModMenu.dylib
 
