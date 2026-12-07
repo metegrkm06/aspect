@@ -1,0 +1,38 @@
+name: Build Modded IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Extract aspect.ipa
+        run: |
+          mkdir -p extracted
+          unzip -q aspect.ipa -d extracted
+
+      - name: Patch Hermes bundle
+        run: |
+          python3 patch_bundle.py extracted/Payload/aspect.app/main.jsbundle
+
+      - name: Repackage aspect-modded.ipa
+        run: |
+          cd extracted
+          zip -qr ../aspect-modded.ipa Payload
+
+      - name: Upload modded IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aspect-modded-ipa
+          path: aspect-modded.ipa
