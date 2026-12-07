@@ -110,21 +110,27 @@ static id hooked_JSONObjectWithData(id self, SEL _cmd, NSData *data, NSJSONReadi
     [gFloatBtn addGestureRecognizer:pan];
     [win addSubview:gFloatBtn];
 
-    gMenuView = [[UIView alloc] initWithFrame:CGRectMake(30, 170, 240, 145)];
+    gMenuView = [[UIView alloc] initWithFrame:CGRectMake(30, 170, 230, 145)];
     gMenuView.backgroundColor = [UIColor colorWithWhite:0.08 alpha:0.95];
     gMenuView.layer.cornerRadius = 16;
     gMenuView.layer.borderWidth = 1.5;
     gMenuView.layer.borderColor = [UIColor colorWithRed:0.45 green:0.25 blue:0.95 alpha:1.0].CGColor;
     gMenuView.hidden = YES;
 
-    UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(16, 12, 208, 24)];
+    UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(16, 12, 198, 22)];
     title.text = @"Aspect Mod Menu";
     title.textColor = [UIColor whiteColor];
     title.font = [UIFont boldSystemFontOfSize:16];
     [gMenuView addSubview:title];
 
+    UILabel *watermark = [[UILabel alloc] initWithFrame:CGRectMake(16, 33, 198, 16)];
+    watermark.text = @"made by bonay";
+    watermark.textColor = [UIColor colorWithWhite:0.65 alpha:1.0];
+    watermark.font = [UIFont systemFontOfSize:11];
+    [gMenuView addSubview:watermark];
+
     UIButton *proBtn = [UIButton buttonWithType:UIButtonTypeSystem];
-    proBtn.frame = CGRectMake(16, 48, 208, 40);
+    proBtn.frame = CGRectMake(16, 56, 198, 40);
     proBtn.backgroundColor = [UIColor colorWithRed:0.45 green:0.25 blue:0.95 alpha:1.0];
     proBtn.layer.cornerRadius = 10;
     [proBtn setTitle:@"Toggle Aspect Pro" forState:UIControlStateNormal];
@@ -133,11 +139,10 @@ static id hooked_JSONObjectWithData(id self, SEL _cmd, NSData *data, NSJSONReadi
     [proBtn addTarget:self action:@selector(givePro) forControlEvents:UIControlEventTouchUpInside];
     [gMenuView addSubview:proBtn];
 
-    gProStatusLabel = [[UILabel alloc] initWithFrame:CGRectMake(16, 98, 208, 34)];
-    gProStatusLabel.numberOfLines = 2;
+    gProStatusLabel = [[UILabel alloc] initWithFrame:CGRectMake(16, 106, 198, 22)];
     gProStatusLabel.textColor = [UIColor lightGrayColor];
-    gProStatusLabel.font = [UIFont systemFontOfSize:12];
-    gProStatusLabel.text = [NSString stringWithFormat:@"Pro: %@ | Reply Speed: UNLOCKED\nAdmin Panel: ON", isProEnabled() ? @"ON" : @"OFF"];
+    gProStatusLabel.font = [UIFont systemFontOfSize:13];
+    gProStatusLabel.text = [NSString stringWithFormat:@"Pro: %@", isProEnabled() ? @"ON" : @"OFF"];
     [gMenuView addSubview:gProStatusLabel];
 
     [win addSubview:gMenuView];
@@ -158,7 +163,7 @@ static id hooked_JSONObjectWithData(id self, SEL _cmd, NSData *data, NSJSONReadi
     BOOL next = !isProEnabled();
     [[NSUserDefaults standardUserDefaults] setBool:next forKey:kModProKey];
     [[NSUserDefaults standardUserDefaults] synchronize];
-    gProStatusLabel.text = [NSString stringWithFormat:@"Pro: %@ | Reply Speed: UNLOCKED\nAdmin Panel: ON", next ? @"ON" : @"OFF"];
+    gProStatusLabel.text = [NSString stringWithFormat:@"Pro: %@", next ? @"ON" : @"OFF"];
 }
 
 @end

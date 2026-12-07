@@ -121,6 +121,14 @@ def patch_bundle(bundle_path: str) -> None:
         "EnergySection gold check -> Always false",
     )
 
+    # 10. Sponsor: skip CoinScreen redirect on error (#44997)
+    expect_patch(
+        data, 0x009c5000 + 0x05cc,
+        bytes.fromhex("2e080200"),
+        bytes.fromhex("8e120200"),
+        "Sponsor skip CoinScreen redirect",
+    )
+
     p.write_bytes(data)
     print(f"[+] Saved patched bundle to {p}")
 
